@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/layout}">
+<head>
+    <meta charset="UTF-8">
+    <title>Student List</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div layout:fragment="content" class="container mt-4">
+
+    <!-- Header with Add Student button -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Student List</h2>
+        <a th:href="@{/student/add}" class="btn btn-success shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-plus-circle-fill" viewBox="0 0 16 16">
+                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.5 4.5a.5.5 0 0 0-1 0v3h-3a.5.5 0 0 0 0 1h3v3a.5.5 0 0 0 1 0v-3h3a.5.5 0 0 0 0-1h-3v-3z"/>
+            </svg>
+            &nbsp;Add Student
+        </a>
+    </div>
+
+    <!-- Search and filter form -->
+    <form th:action="@{/student/list}" method="get" class="row g-3 mb-4 p-3 bg-light rounded shadow-sm">
+        <input type="hidden" name="sortField" th:value="${sortField}">
+        <input type="hidden" name="sortDir" th:value="${sortDir}">
+
+        <div class="col-md-4 col-lg-3">
+            <input type="text" name="keyword" th:value="${keyword}" class="form-control" placeholder="Search by name...">
+        </div>
+
+        <div class="col-md-4 col-lg-3">
+            <select name="genderFilter" class="form-select">
+                <option value="">All Genders</option>
+                <option value="0" th:selected="${genderFilter == '0'}">Male</option>
+                <option value="1" th:selected="${genderFilter == '1'}">Female</option>
+            </select>
+        </div>
+
+        <div class="col-md-2 col-lg-1">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
+        </div>
+
+        <div class="col-md-2 col-lg-1">
+            <select name="size" class="form-select" title="Items per page" onchange="this.form.submit()">
+                <option th:value="5" th:selected="${size == 5}">5</option>
+                <option th:value="10" th:selected="${size == 10}">10</option>
+                <option th:value="20" th:selected="${size == 20}">20</option>
+                <option th:value="50" th:selected="${size == 50}">50</option>
+                <option th:value="100" th:selected="${size == 100}">100</option>
+            </select>
+        </div>
+    </form>
+
+    <!-- Student table -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+            <tr>
+                <th scope="col">
+                    <a class="text-white text-decoration-none"
+                       th:href="@{|/student/list?page=${currentPage}&size=${size}&keyword=${keyword}&genderFilter=${genderFilter}&sortField=studentId&sortDir=${reverseSortDir}|}">
+                        ID
+                        <span th:if="${sortField == 'studentId'}">
+                             <span th:if="${sortDir == 'asc'}">▲</span>
+                             <span th:if="${sortDir == 'desc'}">▼</span>
+                        </span>
+                    </a>
+                </th>
+                <th scope="col">Photo</th>
+                <th scope="col">
+                    <a class="text-white text-decoration-none"
+                       th:href="@{|/student/list?page=${currentPage}&size=${size}&keyword=${keyword}&genderFilter=${genderFilter}&sortField=name&sortDir=${reverseSortDir}|}">
+                        Name
+                        <span th:if="${sortField == 'name'}">
+                             <span th:if="${sortDir == 'asc'}">▲</span>
+                             <span th:if="${sortDir == 'desc'}">▼</span>
+                        </span>
+                    </a>
+                </th>
+                <th scope="col">Email</th>
+                <th scope="col">Age</th>
+                <th scope="col">Gender</th>
+                <th scope="col">Address</th>
+                <th scope="col" class="text-center">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="student : ${studentList}">
+                <td th:text="${student.studentId}">1001</td>
+                <td>
+                    <img th:if="${student.image != null}"
+                         th:src="@{'/upload/studentImage/' + ${student.image}}"
+                         alt="Student Photo"
+                         style="width:80px; height:80px; object-fit:cover; border-radius:6px;">
+
+                    <img th:if="${student.image == null}"
+                         src="/images/no-photo.png"
+                         alt="No Photo"
+                         style="width:80px; height:80px; object-fit:cover; border-radius:6px;">
+                </td>
+                <td th:text="${student.name}">John Doe</td>
+                <td th:text="${student.email}">john@example.com</td>
+                <td th:text="${student.age}">25</td>
+                <td th:text="${student.gender == 0 ? 'Male' : 'Female'}">Male</td>
+                <td th:text="${student.address}">Yangon</td>
+                <td class="text-center">
+                    <a th:href="@{'/student/edit/' + ${student.studentId}}" class="btn btn-primary btn-sm me-2">Edit</a>
+                    <a th:href="@{'/student/delete/' + ${student.studentId}}" class="btn btn-danger btn-sm"
+                       onclick="return confirm('Are you sure you want to delete this student?')">Delete</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <nav th:if="${totalPages > 1}">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{|/student/list?page=${currentPage - 1}&keyword=${keyword}&genderFilter=${genderFilter}&size=${size}&sortField=${sortField}&sortDir=${sortDir}|}">Previous</a>
+            </li>
+
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                th:classappend="${i == currentPage} ? 'active'">
+                <a class="page-link"
+                   th:href="@{|/student/list?page=${i}&keyword=${keyword}&genderFilter=${genderFilter}&size=${size}&sortField=${sortField}&sortDir=${sortDir}|}"
+                   th:text="${i + 1}">1</a>
+            </li>
+
+            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{|/student/list?page=${currentPage + 1}&keyword=${keyword}&genderFilter=${genderFilter}&size=${size}&sortField=${sortField}&sortDir=${sortDir}|}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    <div th:if="${totalPages > 1}" class="text-center text-muted mt-2">
+        Showing Page [[${currentPage + 1}]] of [[${totalPages}]]
+    </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
